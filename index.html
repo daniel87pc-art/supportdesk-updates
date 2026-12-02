@@ -88,6 +88,10 @@ textarea.in { min-height: 96px; resize: vertical; }
 .spin { display: inline-block; animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .hint { color: var(--muted); font-size: 13.5px; }
+details.folder > summary { list-style: none; cursor: pointer; padding: 2px 0 8px; }
+details.folder > summary::-webkit-details-marker { display: none; }
+details.folder > summary::before { content: '◂'; color: var(--muted); padding: 0 14px 0 4px; display: inline-block; }
+details.folder[open] > summary::before { content: '▾'; }
 </style>
 </head>
 <body>
