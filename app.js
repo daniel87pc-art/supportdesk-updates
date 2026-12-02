@@ -408,7 +408,7 @@ function renderClients() {
   const match = c => {
     if (!words.length) return true;
     const hay = [c.name, c.address, c.system, c.contact_name, c.contact_phone, digits(c.contact_phone),
-      ...stations.filter(s => s.client_id === c.uid).flatMap(s => [s.name, s.anydesk_id, digits(s.anydesk_id)])].join(' ').toLowerCase();
+      ...stations.filter(s => s.client_id === c.uid).flatMap(s => [s.name, s.folder, s.anydesk_id, digits(s.anydesk_id)])].join(' ').toLowerCase();
     return words.every(w => hay.includes(w));
   };
   const shown = list.filter(match);
@@ -471,14 +471,27 @@ function renderClient(uid) {
     ${c.address ? `<a class="btn" target="_blank" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}"><span class="i">📍</span>ניווט</a>` : ''}
   </div>`;
   if (stations.length) {
-    h += `<div class="card"><h2>עמדות</h2>` + stations.map(s => {
+    const row = s => {
       const app = (s.app || 'anydesk');
       return `<div class="row"><div class="main"><div class="t">${esc(s.name || 'עמדה')}</div>
         <div class="s"><span class="ltr mono">${esc(s.anydesk_id || s.ip || '')}</span>${app !== 'anydesk' ? ' · ' + esc(app) : ''}${s.location ? ' · ' + esc(s.location) : ''}</div>
         ${s.password ? `<div class="s pw" onclick="this.textContent=this.textContent.includes('•')?${esc(JSON.stringify('סיסמה: ' + s.password))}:'סיסמה: ••••••'">סיסמה: ••••••</div>` : ''}</div>
         ${s.anydesk_id ? `<button class="btn small solid" onclick="App.connect('${s.uid}')">התחבר</button>` : ''}
         <button class="btn small" onclick="App.stationMenu('${s.uid}')">⋯</button></div>`;
-    }).join('') + `</div>`;
+    };
+    // stations in a folder (a branch, from the computer) - grouped under its name, where its first station is
+    const folders = [], loose = [];
+    for (const s of stations) {
+      if (!s.folder) { loose.push(s); continue; }
+      let f = folders.find(x => x.name === s.folder);
+      if (!f) folders.push(f = { name: s.folder, list: [] });
+      f.list.push(s);
+    }
+    if (loose.length) h += `<div class="card"><h2>עמדות</h2>${loose.map(row).join('')}</div>`;
+    for (const f of folders) {
+      h += `<details class="card folder"${folders.length <= 2 ? ' open' : ''}><summary><h2 style="display:inline">📁 ${esc(f.name)}</h2>
+        <span class="hint"> · ${f.list.length === 1 ? 'עמדה אחת' : f.list.length + ' עמדות'}</span></summary>${f.list.map(row).join('')}</details>`;
+    }
   }
   if (people.length) {
     h += `<div class="card"><h2>אנשי קשר</h2>` + people.map(p => `<div class="row"><div class="main"><div class="t">${esc(p.name || p.phone)}</div>
